@@ -79,6 +79,81 @@ type TrafficReport struct {
 	PrevWPAlt float64 `name:"GPS WP PREV ALT" unit:"feet"`
 }
 
+type AirportTimezone struct {
+	Name   string
+	Offset int
+}
+
+type AirportTime struct {
+	Sunrise time.Time
+	Sunset  time.Time
+	Dawn    time.Time
+	Dusk    time.Time
+}
+
+type AirportRunwayEndData struct {
+	Ident string
+	Lat   float64
+	Lon   float64
+}
+
+type AirportRunwayNavaidsData struct {
+	Ident     string
+	Type      string
+	Lat       float64
+	Lon       float64
+	Airport   string
+	Runway    string
+	Frequency float64
+	Slope     float64
+	Bearing   float64
+	Name      string
+	Elevation float64
+	Range     float64
+}
+
+type AirportRunwayData struct {
+	Ident           string
+	Width           float64
+	Length          float64
+	Bearing         float64
+	Surface         string
+	Markings        []string
+	Lighting        []string
+	ThresholdOffset float64
+	OverrunLength   float64
+	Ends            []AirportRunwayEndData
+	Navaids         []AirportRunwayNavaidsData
+}
+
+type AirportFequencyData struct {
+	Type      string
+	frequency float64
+	name      string
+}
+
+type AirportWeatherData struct {
+	METAR string
+	TAF   string
+}
+
+type AirportData struct {
+	ICAO              string
+	IATA              string
+	Name              string
+	RegionName        string
+	Elevation         float64
+	Lat               float64
+	Lon               float64
+	MagneticVariation float64
+	Timezone          AirportTimezone
+	Time              AirportTime
+	RunwayCount       int
+	Runways           []AirportRunwayData
+	Frequencies       []AirportFequencyData
+	Weather           AirportWeatherData
+}
+
 func (r *TrafficReport) RequestData(s *simconnect.SimConnect) {
 	defineID := s.GetDefineID(r)
 	requestID := defineID
@@ -182,6 +257,12 @@ type FlightPlan struct {
 	    <AppVersionBuild>282174</AppVersionBuild>
 	</AppVersion>*/
 	ATCWaypoint []Waypoint `xml:"ATCWaypoint"`
+	Changed     bool
+}
+
+type ICAOStruct struct {
+	XMLName   xml.Name `xml:"ICAO"`
+	ICAOIdent string   `xml:"ICAOIdent"`
 }
 
 type Waypoint struct {
@@ -190,6 +271,8 @@ type Waypoint struct {
 	ATCWaypointType string     `xml:"ATCWaypointType"`
 	WorldPosition   LongLatAlt `xml:"WorldPosition"`
 	SpeedMaxFP      float32    `xml:"SpeedMaxFP"`
+	ICAO            ICAOStruct `xml:"ICAO"`
+	Airportdata     AirportData
 	/*<ICAO>
 	    <ICAOIdent>SBGL</ICAOIdent>
 	</ICAO>*/
@@ -515,6 +598,10 @@ func main() {
 						"Plan":           flightPlan,
 					})
 
+					if flightPlan != nil {
+						flightPlan.Changed = false
+					}
+
 				case s.DefineMap["TrafficReport"]:
 					trafficReport = (*TrafficReport)(ppData)
 					fmt.Printf("TRAFFIC REPORT: %s\n", trafficReport.Inspect())
@@ -612,4 +699,33 @@ func readFlightPlan(filePath string) {
 	xml.Unmarshal(byteValue, &lastFlightPlanDoc)
 
 	flightPlan = &(lastFlightPlanDoc.Flight)
+
+	client := &http.Client{}
+	for i := range flightPlan.ATCWaypoint {
+		if flightPlan.ATCWaypoint[i].ATCWaypointType == "Airport" {
+			url := "https://api.flightplandatabase.com/nav/airport/" + flightPlan.ATCWaypoint[i].ICAO.ICAOIdent
+			req, err := http.NewRequest("GET", url, nil)
+			if err != nil {
+				continue
+			}
+
+			req.SetBasicAuth("5Irb2qUCxj2VUP1Ryj9LDQaaycZ6U3MX0yHB5MB8", "")
+			resp, err := client.Do(req)
+			if err != nil {
+				continue
+			}
+
+			defer resp.Body.Close()
+			body, err := ioutil.ReadAll(resp.Body)
+			if err != nil {
+				continue
+			}
+
+			err = json.Unmarshal(body, &flightPlan.ATCWaypoint[i].Airportdata)
+			if err != nil {
+				continue
+			}
+		}
+	}
+	flightPlan.Changed = true
 }
