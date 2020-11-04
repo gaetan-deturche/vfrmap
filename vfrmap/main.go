@@ -709,7 +709,6 @@ func readFlightPlan(filePath string) {
 				continue
 			}
 
-			req.SetBasicAuth("5Irb2qUCxj2VUP1Ryj9LDQaaycZ6U3MX0yHB5MB8", "")
 			resp, err := client.Do(req)
 			if err != nil {
 				continue
