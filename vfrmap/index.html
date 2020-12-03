@@ -46,7 +46,7 @@
         padding: 1em;
         text-align: center;
         color: white;
-        font-size: 1.5em;
+        font-size: 1.0em;
         background-color: black;
       }
 
@@ -54,10 +54,10 @@
         padding-right: 0.5em;
       }
       #hud span.value {
-        font-size: 2.0em;
+        font-size: 1.0em;
       }
       #hud span.value_small {
-        font-size: 1.0em;
+        font-size: 0.8em;
         padding-left: 0.1em;
       }
       #teleport-popup p {
@@ -152,7 +152,7 @@
               var latlngs = [];
               msg.Plan.ATCWaypoint.forEach(element => {
                 latlngs.push( [element.WorldPosition.Latitude, element.WorldPosition.Longitude] );
-                if( element.ATCWaypointType == "Airport" )
+                if( element.ATCWaypointType == "Airport" && element.Airportdata.ICAO != "" )
                 {
                   var pos = L.latLng(element.WorldPosition.Latitude, element.WorldPosition.Longitude);
                   
@@ -200,6 +200,7 @@
         hud.flaps.innerText = msg.flaps;
         hud.trim.innerText = msg.trim;
         hud.rudder_trim.innerText = msg.rudder_trim;
+        hud.aileron_trim.innerText = msg.aileron_trim;
       }
 
       ws = new WebSocket("ws://" + window.location.hostname + ":" + window.location.port + "/ws");
@@ -469,6 +470,7 @@
           flaps: document.getElementById("flaps_value"),
           trim: document.getElementById("trim_value"),
           rudder_trim: document.getElementById("rudder_trim_value"),
+          aileron_trim: document.getElementById("aileron_trim_value"),
         };
 
         toggle_follow();
@@ -485,6 +487,7 @@
       <span class="field">Flaps: <span id="flaps_value" class="value">0</span></span>
       <span class="field">Trim: <span id="trim_value" class="value">0</span></span>
       <span class="field">R.Trim: <span id="rudder_trim_value" class="value">0</span></span>
+      <span class="field">A.Trim: <span id="aileron_trim_value" class="value">0</span></span>
     </div>
     <span id="hide-hud" onclick="hide_hud();">hide hud</span>
 

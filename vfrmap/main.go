@@ -47,6 +47,7 @@ type Report struct {
 	Flaps         float64   `name:"TRAILING EDGE FLAPS LEFT ANGLE" unit:"degrees"`
 	Trim          float64   `name:"ELEVATOR TRIM PCT" unit:"percent"`
 	RudderTrim    float64   `name:"RUDDER TRIM PCT" unit:"percent"`
+	AileronTrim   float64   `name:"AILERON TRIM PCT" unit:"percent"`
 	NextWPLat     float64   `name:"GPS WP NEXT LAT" unit:"degrees"`
 	NextWPLon     float64   `name:"GPS WP NEXT LON" unit:"degrees"`
 	NextWPAlt     float64   `name:"GPS WP NEXT ALT" unit:"feet"`
@@ -102,7 +103,7 @@ type AirportRunwayNavaidsData struct {
 	Type      string
 	Lat       float64
 	Lon       float64
-	Airport   string
+	Airport   int64
 	Runway    string
 	Frequency float64
 	Slope     float64
@@ -589,6 +590,7 @@ func main() {
 						"flaps":          fmt.Sprintf("%.0f", report.Flaps),
 						"trim":           fmt.Sprintf("%.1f", report.Trim),
 						"rudder_trim":    fmt.Sprintf("%.1f", report.RudderTrim),
+						"aileron_trim":   fmt.Sprintf("%.1f", report.AileronTrim),
 						"NextWPLat":      report.NextWPLat,
 						"NextWPLon":      report.NextWPLon,
 						"NextWPAlt":      fmt.Sprintf("%.0f", report.NextWPAlt),
@@ -709,6 +711,7 @@ func readFlightPlan(filePath string) {
 				continue
 			}
 
+			req.SetBasicAuth("5Irb2qUCxj2VUP1Ryj9LDQaaycZ6U3MX0yHB5MB8", "")
 			resp, err := client.Do(req)
 			if err != nil {
 				continue
@@ -722,6 +725,7 @@ func readFlightPlan(filePath string) {
 
 			err = json.Unmarshal(body, &flightPlan.ATCWaypoint[i].Airportdata)
 			if err != nil {
+				fmt.Println(err)
 				continue
 			}
 		}
